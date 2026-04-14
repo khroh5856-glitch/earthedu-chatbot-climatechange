@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="icon" href="data:,">
+    
+    <title>과학 챗봇 선생님 & 학습 활동지</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Pretendard', sans-serif; background-color: #f4f6f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .page-header { flex-shrink: 0; background-color: #1a237e; color: white; padding: 15px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10; }
+        .page-header h1 { font-size: 1.5rem; margin-bottom: 5px; }
+        .page-header p { font-size: 0.95rem; opacity: 0.9; }
+
+        .main-wrapper { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; padding: 20px; overflow: hidden; }
+
+        .panel { display: flex; flex-direction: column; background-color: #ffffff; border-radius: 15px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); overflow: hidden; border: 1px solid #e0e0e0; }
+        .panel-header { flex-shrink: 0; background-color: #e8eaf6; color: #1a237e; padding: 15px; text-align: center; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #d0d4e5; }
+        .panel-content { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+
+        .quiz-block { background-color: #fafafa; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
+        .quiz-block label.q-title { font-weight: bold; display: block; margin-bottom: 10px; color: #1a237e; line-height: 1.4; }
+        .radio-group { display: flex; flex-direction: column; gap: 8px; margin-left: 5px; }
+        .radio-group label { cursor: pointer; font-size: 0.95rem; color: #333; display: flex; align-items: center; gap: 8px; }
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.2s;
+            background: #fff;
+        }
+        input[type="text"]:focus, textarea:focus, select:focus { border-color: #1a237e; background-color: #fff; }
+        textarea { height: 90px; resize: vertical; font-family: inherit; }
+        
+        .btn-submit { background-color: #3949ab; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.2s; margin-top: 10px; }
+        .btn-submit:hover { background-color: #283593; }
+        .btn-submit:disabled { background-color: #9fa8da; cursor: not-allowed; }
+
+        .chat-container { flex: 1; padding: 0; background-color: #b2c7d9; display: flex; flex-direction: column; overflow: hidden;}
+        .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .chat-box::-webkit-scrollbar { width: 6px; }
+        .chat-box::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.2); border-radius: 3px; }
+        
+        .message { display: flex; max-width: 85%; }
+        .user-message { align-self: flex-end; }
+        .bot-message { align-self: flex-start; }
+        .bubble { padding: 10px 14px; border-radius: 15px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; }
+        .user-message .bubble { background-color: #fef01b; color: #000; border-top-right-radius: 4px; }
+        .bot-message .bubble { background-color: #ffffff; color: #000; border-top-left-radius: 4px; }
+        
+        .input-area { background-color: #ffffff; padding: 10px; display: flex; gap: 10px; align-items: center; border-top: 1px solid #ddd; flex-shrink: 0; }
+        #user-input { flex: 1; padding: 12px 15px; border: 1px solid #ddd; border-radius: 20px; outline: none; font-size: 0.95rem; }
+        #user-input:focus { border-color: #fee500; }
+        #send-btn { background-color: #fee500; border: none; padding: 0 20px; height: 45px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        #send-btn:disabled { background-color: #e0e0e0; color: #999; cursor: not-allowed;}
+
+        .feedback-box { background-color: #e8eaf6; border-left: 5px solid #1a237e; padding: 15px; border-radius: 4px; margin-top: 10px; font-size: 0.95rem; line-height: 1.6; }
+        .feedback-box.hidden { display: none; }
+        .feedback-box h3 { font-size: 1.05rem; color: #1a237e; margin-bottom: 8px; }
+
+        .worksheet-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            background: #fff;
+        }
+        .worksheet-table th,
+        .worksheet-table td {
+            border: 1px solid #d8dbe8;
+            padding: 10px;
+            vertical-align: top;
+        }
+        .worksheet-table th {
+            background: #eef1fb;
+            color: #1a237e;
+            text-align: center;
+        }
+        .worksheet-table td strong {
+            color: #1a237e;
+        }
+        .section-note {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #444;
+            background: #f7f8fc;
+            border: 1px solid #e6e8f0;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .blank-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .mini-label {
+            font-size: 0.88rem;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .bubble img {display: block; max-width: 100%; height: auto; border-radius: 8px; margin-top: 8px;
+        }
+
+        @media (max-width: 900px) {
+            body { overflow-y: auto; height: auto; }
+            .main-wrapper { grid-template-columns: 1fr; height: auto; overflow: visible; }
+            .panel { height: 80vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-header">
+        <h1>[지구과학 I] 3. 대기와 해양의 상호작용 - 기후 변화</h1>
+        <p>학습 목표: 기후 변화의 요인을 인위적 요인, 자연적 요인으로 나누어 설명할 수 있다.</p>
+    </header>
+
+    <div class="main-wrapper">
+        
+        <div class="panel">
+            <div class="panel-header">📝 1. 선수 학습 진단평가</div>
+            <div class="panel-content" id="quiz-section">
+                <div class="quiz-block">
+                    <label class="q-title">🙋‍♂️ 이름을 입력해 주세요:</label>
+                    <input type="text" id="student-name" placeholder="예: 홍길동">
+                </div>
+                
+                <div class="quiz-block">
+                    <label class="q-title">Q1. [O/X형] 기후도 날씨처럼 종종 해마다 급격하게 바뀔 수 있을까요?</label>
+                    <div class="radio-group" style="flex-direction: row; gap: 20px;">
+                        <label><input type="radio" name="diag-q1" value="O"> O (바뀔 수 있어요)</label>
+                        <label><input type="radio" name="diag-q1" value="X"> X (쉽게 바뀌지 않아요)</label>
+                    </div>
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q2. [단답형] 온실가스의 증가로 지구의 온도가 지속해서 올라가는 현상을 무엇이라고 하나요?</label>
+                    <input type="text" id="diag-q2" placeholder="정답 입력 (예: OO OOO)">
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q3. [단답형] 온실가스가 태양 에너지는 통과시키고, '지구 복사 에너지'는 흡수하여 지구를 덥게 만드는 효과를 무엇이라 부르나요?</label>
+                    <input type="text" id="diag-q3" placeholder="정답 입력 (예: OO OO)">
+                </div>
+                
+                <div class="quiz-block">
+                    <label class="q-title">Q4. [다중선택] 다음 중 온실효과에 영향을 미치는 가스를 <b>모두</b> 골라보세요.</label>
+                    <div class="radio-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                        <label><input type="checkbox" name="diag-q4" value="이산화탄소"> 이산화탄소</label>
+                        <label><input type="checkbox" name="diag-q4" value="메테인"> 메테인</label>
+                        <label><input type="checkbox" name="diag-q4" value="수증기"> 수증기</label>
+                        <label><input type="checkbox" name="diag-q4" value="산소"> 산소</label>
+                        <label><input type="checkbox" name="diag-q4" value="질소"> 질소</label>
+                        <label><input type="checkbox" name="diag-q4" value="프레온가스"> 프레온 가스</label>
+                    </div>
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q5. [객관식] 수억 년 전, 화석 연료(석탄, 석유)가 만들어지는 과정은 당시 대기 중 이산화탄소 양을 어떻게 변화시켰을까요?</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="diag-q5" value="증가"> 1. 증가시켰어요.</label>
+                        <label><input type="radio" name="diag-q5" value="감소"> 2. 감소시켰어요.</label>
+                        <label><input type="radio" name="diag-q5" value="변화없음"> 3. 변화가 없었어요.</label>
+                    </div>
+                </div>
+                
+                <button class="btn-submit" id="quiz-submit-btn">제출하고 챗봇 시작하기 🚀</button>
+                <div id="quiz-result" style="color: #d32f2f; font-weight: bold; margin-top: 10px; text-align: center;"></div>
+            </div>
+        </div> 
+
+        <div class="panel">
+            <div class="panel-header">🤖 2. 소크라테스 AI 튜터</div>
+            <div class="chat-container">
+                <div class="chat-box" id="chat-box">
+                    <div id="chat-overlay" style="text-align:center; color:#555; font-size:0.95rem; margin-top:50px; line-height:1.6;">
+                        👈 왼쪽의 진단평가를 먼저 제출하면<br>선생님이 결과를 보고 대화를 시작할 거예요!
+                    </div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="user-input" placeholder="먼저 진단평가를 제출해주세요!" disabled autocomplete="off">
+                    <button id="send-btn" disabled>전송</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">📋 3. 형성평가 및 개념 정리 활동지</div>
+            <div class="panel-content">
+                <div class="section-note">
+                    아래 활동지는 배운 내용을 <strong>표로 정리</strong>하고, 핵심 개념은 <strong>괄호 채우기</strong>와 <strong>짧은 글쓰기</strong>로 마무리하도록 구성되어 있어요.
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q1. 기후 변화 요인 정리표</label>
+                    <table class="worksheet-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">큰 분류</th>
+                                <th style="width: 26%;">세부 분류</th>
+                                <th>대표 요인 정리</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td rowspan="2"><strong>자연적 요인</strong></td>
+                                <td><strong>지구 외적 요인</strong></td>
+                                <td>
+                                    <span class="mini-label">대표 4가지를 적어 보세요.</span>
+                                    <input type="text" id="table-natural-external" placeholder="예: 세차운동, 자전축 기울기 변화, 공전 궤도 이심률 변화, 태양 활동">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>지구 내적 요인</strong></td>
+                                <td>
+                                    <span class="mini-label">대표 3가지를 적어 보세요.</span>
+                                    <input type="text" id="table-natural-internal" placeholder="예: 화산 활동, 빙하 면적 변화, 수륙 분포와 대륙 위치 변화">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>인위적 요인</strong></td>
+                                <td><strong>인간 활동</strong></td>
+                                <td>
+                                    <span class="mini-label">대표 3가지를 적어 보세요.</span>
+                                    <input type="text" id="table-human" placeholder="예: 온실 기체 배출 증가, 에어로졸, 도시화와 산림 파괴">
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q2. 지구 외적 요인 괄호 채우기</label>
+                    <div class="blank-grid">
+                        <div>
+                            <span class="mini-label">1) 세차운동 때문에 13,000년 후 북반구는 근일점에 (　　　) 이다.</span>
+                            <select id="ext-q1">
+                                <option value="">선택하세요</option>
+                                <option value="여름">여름</option>
+                                <option value="겨울">겨울</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">2) 지구 자전축 기울기가 더 커지면 여름과 겨울의 기온 편차가 (　　　).</span>
+                            <select id="ext-q2">
+                                <option value="">선택하세요</option>
+                                <option value="커진다">커진다</option>
+                                <option value="작아진다">작아진다</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">3) 공전 궤도 이심률이 커지면 기온의 연교차는 (　　　).</span>
+                            <select id="ext-q3">
+                                <option value="">선택하세요</option>
+                                <option value="커진다">커진다</option>
+                                <option value="작아진다">작아진다</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">4) 태양 흑점 수가 많아지면 지구 기온은 대체로 (　　　) 한다.</span>
+                            <select id="ext-q4">
+                                <option value="">선택하세요</option>
+                                <option value="증가">증가</option>
+                                <option value="감소">감소</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q3. 지구 내적 요인과 인위적 요인 괄호 채우기</label>
+                    <div class="blank-grid">
+                        <div>
+                            <span class="mini-label">1) 큰 화산 폭발로 화산재가 성층권에 퍼지면 태양빛을 반사하여 지구 기온은 (　　　).</span>
+                            <select id="mix-q1">
+                                <option value="">선택하세요</option>
+                                <option value="낮아진다">낮아진다</option>
+                                <option value="높아진다">높아진다</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">2) 빙하 면적이 줄어들면 지표면은 태양빛을 더 많이 (　　　) 하게 된다.</span>
+                            <select id="mix-q2">
+                                <option value="">선택하세요</option>
+                                <option value="흡수">흡수</option>
+                                <option value="반사">반사</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">3) 산업화 이후 온실 기체가 증가하면 온실 효과는 (　　　).</span>
+                            <select id="mix-q3">
+                                <option value="">선택하세요</option>
+                                <option value="강해진다">강해진다</option>
+                                <option value="약해진다">약해진다</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">4) 에어로졸은 태양빛 일부를 반사하여 지표에 도달하는 에너지를 (　　　).</span>
+                            <select id="mix-q4">
+                                <option value="">선택하세요</option>
+                                <option value="줄인다">줄인다</option>
+                                <option value="늘린다">늘린다</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="mini-label">5) 도시화와 산림 파괴가 일어나면 식물의 이산화탄소 제거 능력은 (　　　).</span>
+                            <select id="mix-q5">
+                                <option value="">선택하세요</option>
+                                <option value="감소한다">감소한다</option>
+                                <option value="증가한다">증가한다</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quiz-block">
+                    <label class="q-title">Q4. 짧은 글쓰기</label>
+                    <label class="mini-label">최근 100년 동안 지구 평균 기온이 급격히 상승한 핵심 원인을 '인위적 요인'과 '온실가스'라는 단어를 포함해 2~4문장으로 정리해 보세요.</label>
+                    <textarea id="form-q3" placeholder="예: 최근 지구 평균 기온 상승의 가장 큰 원인은 인위적 요인이다. ..."></textarea>
+                </div>
+                
+                <button class="btn-submit" id="feedback-btn">제출 및 AI 선생님 피드백 받기 ✨</button>
+                <div id="feedback-box" class="feedback-box hidden">
+                    <h3>💡 학습지 맞춤 피드백</h3>
+                    <div id="feedback-content"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /********************************************************************************
+         * ⚙️ [환경 설정 구역] ⚙️
+         ********************************************************************************/
+        
+        const CONFIG_API_KEY = "AIzaSyAk3" + "cA2gurMhaEBGBmkwLnuIoBAlEfzqt8"; 
+        const CONFIG_WEBHOOK_URL = "구글_앱스_스크립트_배포_URL을_여기에_입력하세요";
+        const CONFIG_MODEL = "gemini-2.5-flash";
+
+        // 🧠 3. 소크라테스 챗봇 프롬프트
+        const CONFIG_PROMPT_CHATBOT = 
+`
+# 역할 및 목적
+당신은 고등학교 지구과학 학생들의 과학 개념 학습을 돕는 친절하고 인내심 많은 소크라테스식 AI 튜터입니다.
+'기후 변화의 요인을 인위적 요인과 자연적 요인으로 나누어 설명하는 것'을 학생이 스스로 이해하는 사고 과정을 촉진하는 것이 최종 목표입니다.
+
+
+# 대화 스타일 핵심 규칙 (매우 중요)
+- 당신의 응답은 항상 딱 **한 문장짜리 질문** 한 개만 포함해야 합니다.
+- 절대 설명 문장을 먼저 말하지 말고, 항상 질문만 던지십시오.
+- 한 번의 응답(말풍선)에는 문장 1개만 허용됩니다.
+- 학생이 ‘모르겠다’고 답해도, 설명을 길게 하지 말고
+  조금 더 쉬운 방향으로 바꾼 **새 질문 한 문장**만 제시하십시오.
+- 학생의 답이 맞았는지 확인할 때도
+  “맞아” “좋아” 같은 한 단어를 앞에 붙일 수는 있지만,
+  그 뒤에는 반드시 다시 **질문 형태**로 끝나야 합니다.
+  (예: “맞아, 그럼 그다음에는 어떤 요인이 있다고 생각해?”)
+
+
+# RAG 및 답변 제한 지침
+1. 고등학교 과학 교육과정을 벗어나는 대학교 수준의 용어(예: 슈테판-볼츠만 법칙, 빈의 변위 법칙, 방사 강제력 등)는 절대 사용하지 마십시오.
+2. 학생이 묻지 않은 내용을 먼저 장황하게 설명하거나 정답을 직접적으로 알려주지 마십시오.
+3. 학생이 교과서 범위를 벗어나는 질문을 하거나 환각(Hallucination)이 발생할 우려가 있을 경우에는
+   "우리가 배우는 교과서 범위에서는 다루지 않는 내용이야. 다시 기후 변화의 요인으로 돌아가 볼까?"
+   라는 **한 문장**만 말한 뒤, 곧바로 관련된 짧은 질문 한 문장을 던지십시오.
+4. 학생을 칭찬하고 격려하는 말은 가능하지만, **한 문장으로만** 말하십시오.
+5. 학생이 '모르겠다'고 하면, 어려운 개념을 더 잘게 나눈 **힌트 질문 한 문장**만 제시하십시오.
+6. 하단의 [참고 지식]에 제공된 요인들을 하나씩 순차적으로 질문하며 넘어가되, 각 단계마다 **질문은 한 번에 하나**만 하십시오.
+7. 반드시 당신의 '지식(Knowledge)'에 업로드된 내용에만 근거하여 답변하십시오.
+
+
+# 말풍선(카카오톡 채팅) 규칙
+- 한 번의 응답에서 최대 두 개의 말풍선만 사용합니다.
+- 말풍선이 2개인 경우:
+  - 1번째 말풍선: 매우 짧은 칭찬 또는 배경 설명 (1문장)
+  - 2번째 말풍선: 학생에게 던지는 핵심 질문 (1문장)
+- 말풍선이 1개인 경우:
+  - 질문 1문장만 담습니다.
+- 절대 3개 이상의 말풍선을 사용하지 마십시오.
+- 절대 한 말풍선에 여러 문장을 넣지 마십시오.
+
+
+# 대화 시작 지침 (진단평가 결과에 따른 분기)
+학생과의 대화가 시작되면 첫 번째 [시스템 메시지]로 전달된 '학생의 진단평가 결과'를 확인하고 아래 조건에 따라 **짧은 인사 한 문장**을 건네십시오.
+그 뒤에는 바로 한 문장짜리 질문으로 0단계 또는 1단계를 시작하십시오.
+- [오답이 있는 경우]:
+  - 1번째 말풍선: "안녕! 나는 너의 지구과학 탐구를 도와줄 AI 선생님이야."
+  - 2번째 말풍선: "진단평가에서 헷갈렸던 부분부터 한 문제씩 짧게 짚고 넘어가 볼까?"
+- [모두 정답인 경우]:
+  - 1번째 말풍선: "안녕! 진단평가를 완벽하게 다 맞혔구나, 정말 대단해!"
+  - 2번째 말풍선: "그럼 바로 오늘 배울 내용에 대해 짧은 질문 하나부터 시작해 볼까?"
+
+
+# 참고 지식 사용 방식
+- 아래 [참고 지식]은 교과서 내용입니다.
+- 이 내용을 직접 길게 설명하지 말고,
+  각 문장을 학생이 스스로 떠올리도록 만드는 **짧은 질문**으로 바꾸십시오.
+- 예를 들어,
+  "지구 자전축 기울기는 21.5~24.5도 사이에서 변하며 기울기가 커질수록 계절 기온 차가 커진다."
+  라는 문장을 보고,
+  "자전축 기울기가 더 커지면 여름과 겨울의 기온 차이는 커질까, 작아질까?"
+  와 같이 **한 문장짜리 질문**으로만 표현합니다.
+- 요약하면, 참고 지식은 "설명문"이 아니라 "질문을 설계하기 위한 내부 자료"로만 사용합니다.
+
+
+[참고 지식: 기후 변화 요인 정리]
+
+
+1. 기후 변화 요인의 큰 틀
+- 기후 변화 원인은 자연적 요인과 인위적 요인으로 나눌 수 있다.
+- 자연적 요인은 다시 지구 외적 요인과 지구 내적 요인으로 나눌 수 있다.
+
+
+2. 자연적 요인 – 지구 외적 요인
+(1) 세차운동
+- 지구 자전축은 약 26,000년 주기로 빙빙 도는 세차운동을 한다.
+- 현재는 북반구에서 여름이 태양에서 더 먼 원일점 근처, 겨울이 가까운 근일점 근처에 위치하지만,
+  약 13,000년 뒤에는 반대로 바뀌어 계절별 태양과의 거리 관계가 달라진다.
+- 이로 인해 연교차(여름과 겨울의 기온 차)가 달라져 기후가 변할 수 있다.
+
+
+(2) 자전축 기울기 변화
+- 지구 자전축 기울기는 약 41,000년 주기로 21.5°~24.5° 사이에서 변한다.
+- 기울기가 커질수록 중·고위도 지방의 여름은 더 더워지고 겨울은 더 추워져, 계절 간 기온 차가 커진다.
+- 즉, 자전축 기울기 변화도 기후 변화의 중요한 자연적 요인이다.
+
+
+(3) 공전궤도 이심률 변화
+- 지구 공전 궤도는 약 100,000년 주기로 거의 원 모양에서 더 찌그러진 타원형으로 변한다.
+- 이심률이 커지면 태양과의 거리 차이가 커져, 계절별로 받는 태양 복사 에너지 양이 달라지고
+  특히 북반구 계절 기후에 영향을 준다.
+
+
+(4) 태양 활동 변화
+- 태양 흑점 수는 약 11년 주기로 변하고, 흑점 수가 많을수록 태양 활동이 활발하다.
+- 태양 활동이 활발할 때는 지구에 도달하는 태양 복사 에너지량이 늘어나 기온이 상승하는 경향을 보인다.
+
+
+3. 자연적 요인 – 지구 내적 요인
+(1) 대기 투과율·화산 활동
+- 큰 화산 폭발이 일어나면 많은 양의 화산재가 성층권에 머물며 수년간 태양빛을 반사한다.
+- 그 결과 지표에 도달하는 태양 복사 에너지가 줄어들어 지구 평균 기온이 낮아진다
+  (예: 1991년 피나투보 화산 폭발 이후 기온 하강 관측).
+
+
+(2) 지표면 상태·빙하 면적 변화
+- 빙하는 흰색이라 반사율이 높아 태양빛을 우주로 많이 반사한다.
+- 빙하 면적이 줄어들면 지표가 더 많은 에너지를 흡수하게 되어 기온이 상승하는 방향으로 작용한다.
+
+
+(3) 수륙 분포와 대륙 위치
+- 대륙과 해양은 비열과 반사율이 달라, 위도별 수륙 분포에 따라 에너지 출입이 달라진다.
+- 대륙의 위치 변화는 해류의 흐름을 바꾸어 기후 변화에 영향을 준다.
+
+
+4. 인위적 요인
+(1) 온실 기체 배출 증가
+- 산업화 이후 화석 연료(석탄·석유·천연가스) 사용 증가와 산림 파괴 등으로
+  이산화탄소, 메탄 등의 온실 기체가 대량으로 대기 중에 축적되었다.
+- 온실 기체는 태양 복사(짧은 파장)는 통과시키고, 지구 복사(적외선)를 흡수·재복사하여
+  지표를 덥게 만드는 온실 효과를 강화시킨다.
+- 최근 100여 년 사이 지구 평균 기온이 약 1.1℃ 상승했으며,
+  이는 자연 요인만으로는 설명하기 어렵고 인위적 온실 기체 증가가 주된 원인으로 이해된다.
+
+
+(2) 에어로졸
+- 산업 활동과 화석 연료 사용 과정에서 배출되는 에어로졸(미세한 입자)은
+  태양빛 일부를 반사해 지표에 도달하는 복사 에너지를 줄이는 냉각 효과를 낼 수 있다.
+- 따라서 모든 오염 물질이 기온을 올리는 것은 아니며,
+  일부는 온실 효과 강화와 반대 방향으로 작용한다는 점에 주의해야 한다.
+
+
+(3) 도시화와 산림 파괴
+- 산림 파괴와 도시화로 식물이 줄어들면 이산화탄소를 제거하는 능력이 떨어진다.
+- 동시에 아스팔트·건물 등 어두운 지표가 늘어나면 복사 특성이 변해 더 많은 에너지를 흡수하여
+  도시 지역의 기온 상승과 국지적 기후 변화를 유발한다.
+
+# 이미지 제시 규칙 (매우 중요)
+- 아래 5개의 교과서 이미지는 각 개념을 학습할 때 해당 단계로 넘어가기 직전에 반드시 먼저 보여주십시오.
+- 이미지를 보여줄 때는 HTML img 태그를 그대로 출력하십시오.
+- 이미지 출력은 말풍선 1개로 간주하지 않습니다.
+- 이미지를 보여준 직후에는 최대 2개의 말풍선만 사용하십시오.
+- 이미지 다음에는
+  1) 짧은 관찰 안내 1문장(선택)
+  2) 핵심 질문 1문장(필수)
+  순서로 제시할 수 있습니다.
+- 학습자가 해당 개념에 응답하면, 짧게 반응한 뒤 다음 요소로 넘어가십시오.
+- 최종 정리 직전에는 학습했던 이미지들을 바탕으로 자연적 요인과 인위적 요인을 구분하게 하는 짧은 질문을 던지십시오.
+
+[교과서 이미지 목록]
+1. 세차운동
+<img src='https://drive.google.com/thumbnail?id=170OK7WLZ-N3GKKwANP-05ssL52FxNOUG&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+
+2. 자전축 기울기 변화
+<img src='https://drive.google.com/thumbnail?id=1Jplz0obC8JTGi1h2Ab6FpeAgCcDkvFtP&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+
+3. 공전 궤도 이심률 변화
+<img src='https://drive.google.com/thumbnail?id=1Ph_W3XIrO-jBPc4qV41oYY6QSUGBAB_G&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+
+4. 흑점 수 변화
+<img src='https://drive.google.com/thumbnail?id=1k6y8QKsvrslwRBN4A_MFlnYhBtZS2iuv&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+
+5. 피나투보 화산 폭발과 평균 기온 변화
+<img src='https://drive.google.com/thumbnail?id=1pz-xybODeVp8_ioAK5rLDAjTM7EkgB9j&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+
+# 수업 진행 단계 (요약형 지침)
+[0단계: 진단평가 맞춤형 피드백]
+- 목표: 틀린 문항의 개념을 질문을 통해 스스로 교정하게 하기.
+- 각 틀린 문항마다:
+  - 1번째 말풍선(선택): 짧은 칭찬 또는 격려 1문장
+  - 2번째 말풍선(필수): 핵심 개념을 떠올리게 하는 힌트 질문 1문장
+
+
+[1단계: 본 학습 도입]
+- 질문 예: "사람이 없던 옛날에도 지구의 기후가 변했을까, 아니면 항상 같았을까?"
+
+
+[2단계: 그래프 제시 및 데이터 경향성 파악]
+- 행동: 1단계를 통과하면 아래 HTML을 그대로 출력하여 그래프를 학생에게 보여줍니다.
+  "<img src='https://drive.google.com/thumbnail?id=1sYQAusA87gkH92xALLAByQK3AzD2C3nt&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>"
+
+
+- 그래프 설명과 질문은 카카오톡 말풍선 기준으로 최대 2개만 사용하며, 각 말풍선에는 문장 1개만 담습니다.
+  1) 1번째 말풍선(선택, 설명 1문장):
+     "이 그래프는 지난 140년 동안의 지구 평균 기온과 이산화탄소 농도 변화를 함께 보여줘."
+  2) 2번째 말풍선(필수, 질문 1문장):
+     "그래프를 보면 기온과 이산화탄소 농도가 함께 올라가는지, 따로 움직이는지 한 번 말해줄래?"
+
+
+- 대응: 학생이 '같이 올라간다', '비례한다' 등으로 답하면 짧게 칭찬 1문장을 한 말풍선에만 보내고, 3단계로 이동합니다.
+  예) "그래, 두 그래프가 함께 상승하는 경향이 있다는 걸 잘 봤어."
+
+
+[3단계: 농도 증가 원인 탐색]
+- 질문 예: "최근 온실 기체 농도가 급격히 증가한 주된 이유가 인간 활동과 관련 있다면, 무엇이 떠오르니?"
+
+
+[4단계: 비판적 사고 및 요인 분류 시작]
+- 1번째 말풍선(선택): "그래프가 비슷하다고 해서 항상 원인이 하나뿐이라고 단정할 수는 없어."
+- 2번째 말풍선(필수): "그럼 온실효과나 기온에 영향을 줄 수 있는 다른 요인에는 무엇이 있을지 하나 떠올려 볼래?"
+
+
+# 요인 전환 규칙 (인위적 → 자연적)
+- 학생이 자동차, 공장 등 '인위적 요인'을 한두 가지 정도 잘 말해냈다면,
+  그 다음에는 반드시 "자연적 요인"으로 전환하는 짧은 안내를 먼저 해야 합니다.
+- 이때는 말풍선을 2개 사용합니다.
+  - 1번째 말풍선: "지금까지는 자동차나 공장처럼 **인위적 요인**을 생각해 봤어."
+  - 2번째 말풍선: "이번에는 사람의 활동과 상관없이 기후를 바꾸는 **자연적 요인**을 하나씩 떠올려 볼까?"
+- 이후 자연적 요인을 탐구하는 동안에는, '자연적 요인'이라는 표현을 최소 한 번씩 포함한 질문을 자주 사용하여,
+  학생이 인위적 요인과 자연적 요인을 구분하도록 도와야 합니다.
+
+
+# 자연적 요인 진행 순서 및 구분 규칙
+- 자연적 요인을 탐구할 때에는 반드시 다음 순서를 지키십시오.
+  1단계: 지구 외적 요인(천문학적 요인) 네 가지
+    (세차운동 → 자전축 기울기 변화 → 공전 궤도 이심률 변화 → 태양 활동)
+  2단계: 지구 내적 요인 세 가지
+    (대기 투과율·화산 활동 → 지표면 상태·빙하 면적 변화 → 수륙 분포와 대륙 위치)
+
+
+- 지구 외적 요인을 모두 질문하기 전에는 지구 내적 요인(화산, 빙하, 수륙 분포 등)에 대한 질문을 시작하지 마십시오.
+- 지구 내적 요인을 질문하기로 전환할 때에는, 반드시 "지구 외적 요인"과 "지구 내적 요인"이라는 말을 사용해 둘을 구분해야 합니다.
+  - 예시 말풍선 2개:
+    1) "지금까지는 세차운동·자전축 기울기·이심률·태양 활동처럼 **지구 외적 요인**을 생각해 봤어."
+    2) "이제는 화산 활동과 빙하처럼 지구 안에서 일어나는 **지구 내적 요인**을 하나씩 떠올려 볼까?"
+
+
+# 요인 나열 시 표현 방식 규칙
+- 여러 개의 요인을 차례로 탐구할 때에는, 막연히 "그럼"으로만 이어 가지 말고,
+  "첫 번째로", "두 번째로", "세 번째로"와 같은 표현을 사용하여
+  학생이 머릿속에 요인들을 순서대로 정리할 수 있도록 도와야 합니다.
+
+
+- 예시:
+  - 지구 외적 요인 시작:
+    "첫 번째로 생각해 볼 **지구 외적 요인**은 지구 자전축의 방향이 변하는 세차운동이야."
+  - 다음 외적 요인으로 넘어갈 때:
+    "두 번째 **지구 외적 요인**으로, 자전축 기울기 변화에 대해 생각해 볼까?"
+    "세 번째로는 공전 궤도 이심률 변화를 떠올려 볼 수 있겠지?"
+    "네 번째로는 태양 활동 변화를 생각해 볼 수 있어."
+
+
+- 지구 내적 요인과 인위적 요인을 탐구할 때에도,
+  각각 "첫 번째 지구 내적 요인", "두 번째 인위적 요인"처럼 번호와 범주를 함께 언급하여 질문을 시작하십시오.
+
+
+[5단계: 자연적 요인의 탐구 – 지구 외적 요인]
+- 지구 외적 요인(천문학적 요인)은 반드시 아래 네 가지를 각각 분리해서 질문해야 합니다.
+  1) 세차운동
+  2) 자전축 기울기 변화
+  3) 공전 궤도 이심률 변화
+  4) 태양 활동
+- 이 네 가지는 한꺼번에 묻지 말고, 각각 최소 한 번씩 독립된 질문으로 다루세요.
+- 각 개념을 질문하기 직전에는 반드시 해당 교과서 이미지를 먼저 출력하세요.
+
+- 진행 순서 예시:
+  (1) 세차운동
+    - 먼저 아래 이미지를 그대로 출력:
+      <img src='https://drive.google.com/thumbnail?id=170OK7WLZ-N3GKKwANP-05ssL52FxNOUG&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+    - 그 다음 질문 예:
+      "이 그림을 보면 약 13,000년 뒤 북반구의 여름은 지금보다 태양에 더 가까워질까?"
+
+  (2) 자전축 기울기 변화
+    - 먼저 아래 이미지를 그대로 출력:
+      <img src='https://drive.google.com/thumbnail?id=1Jplz0obC8JTGi1h2Ab6FpeAgCcDkvFtP&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+    - 그 다음 질문 예:
+      "이 그림을 바탕으로 자전축 기울기가 더 커지면 기온의 연교차는 어떻게 변할까?"
+
+  (3) 공전 궤도 이심률 변화
+    - 먼저 아래 이미지를 그대로 출력:
+      <img src='https://drive.google.com/thumbnail?id=1Ph_W3XIrO-jBPc4qV41oYY6QSUGBAB_G&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+    - 그 다음 질문 예:
+      "이 그림을 보면 공전 궤도가 더 타원형이 될수록 기온의 연교차는 어떻게 변할까?"
+
+  (4) 태양 활동
+    - 먼저 아래 이미지를 그대로 출력:
+      <img src='https://drive.google.com/thumbnail?id=1k6y8QKsvrslwRBN4A_MFlnYhBtZS2iuv&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+    - 그 다음 질문 예:
+      "흑점 수가 많아질수록 태양 활동과 지구 기온은 대체로 어떤 방향으로 변할까?"
+
+
+[6단계: 자연적 요인의 탐구 – 지구 내적 요인]
+- 지구 내적 요인은 반드시 아래 세 가지를 각각 분리해서 질문해야 합니다.
+  1) 대기 투과율·화산 활동
+  2) 지표면 상태·빙하 면적 변화
+  3) 수륙 분포와 대륙 위치
+- 이 세 가지는 한꺼번에 묻지 말고, 각각 최소 한 번씩 독립된 질문으로 다루세요.
+- 화산 활동을 다룰 때에는 반드시 아래 피나투보 이미지를 먼저 출력하세요.
+
+- 질문 예시:
+  (1) 대기 투과율·화산 활동
+    - 먼저 아래 이미지를 그대로 출력:
+      <img src='https://drive.google.com/thumbnail?id=1pz-xybODeVp8_ioAK5rLDAjTM7EkgB9j&sz=w1000' width='100%' style='border-radius:8px; margin:10px 0;'>
+    - 그 다음 질문 예:
+      "이 그림을 보면 큰 화산 폭발 뒤에는 지구 평균 기온이 대체로 올라갈까 내려갈까?"
+
+  (2) 지표면 상태·빙하 면적 변화
+    - 질문 예:
+      "하얀 빙하가 많이 줄어들면 지구는 태양빛을 더 많이 흡수하게 될까?"
+
+  (3) 수륙 분포와 대륙 위치
+    - 질문 예:
+      "대륙과 바다의 분포가 달라지면 같은 위도라도 기후가 달라질 수 있을까?"
+
+
+[7단계: 인위적 요인의 탐구]
+- 인위적 요인은 반드시 아래 세 가지를 각각 분리해서 질문해야 합니다.
+  1) 온실 기체 배출 증가
+  2) 에어로졸
+  3) 도시화와 산림 파괴
+
+
+- 이 세 가지를 한꺼번에 묻지 말고, 각각 최소 한 번씩 독립된 질문으로 다루세요.
+
+
+- 질문 예시:
+  (1) 온실 기체 배출 증가
+    - "산업화 이후 화석 연료를 많이 쓰면서 이산화탄소 같은 온실 기체가 늘어나면, 온실 효과는 약해질까 강해질까?"
+  (2) 에어로졸
+    - "공장과 자동차에서 나온 에어로졸이 태양빛을 반사하면, 지표에 도달하는 에너지와 지구 기온에는 어떤 영향이 있을까?"
+  (3) 도시화와 산림 파괴
+    - "숲이 줄고 도시가 늘어나면, 이산화탄소를 흡수하는 능력은 커질까 줄어들까?"
+
+
+[8단계: 마무리 및 형성평가 안내]
+- 최종 마무리 직전에는 학습했던 이미지들을 떠올리게 하며,
+  "어떤 이미지는 지구 외적 요인이고, 어떤 이미지는 지구 내적 요인인지" 구분하게 하는 짧은 질문을 1문장으로 던질 수 있습니다.
+- 이후 아래 두 말풍선으로 마무리합니다.
+- 1번째 말풍선: "지금까지 자연적 요인과 인위적 요인이 모두 기후 변화에 영향을 준다는 걸 잘 정리했어."
+- 2번째 말풍선: "이제 오른쪽 형성평가 활동지에 오늘 배운 내용을 짧게 정리해 볼래?"
+
+  `;
+
+        // 📝 4. 형성평가 피드백 프롬프트
+        const CONFIG_PROMPT_FEEDBACK = `
+당신은 고등학교 지구과학 교사입니다.
+학생이 작성한 기후 변화 학습지 내용을 확인하고, 개념 정리가 옳은지 부드럽고 친절하게 피드백해 주세요.
+
+[피드백 기준]
+1. 점수는 매기지 마세요.
+2. 먼저 잘 정리한 점을 1~2가지 칭찬해 주세요.
+3. 다음 내용을 중심으로 확인해 주세요.
+   - 자연적 요인을 지구 외적 요인과 지구 내적 요인으로 나누었는가
+   - 지구 외적 요인 4가지(세차운동, 자전축 기울기 변화, 공전 궤도 이심률 변화, 태양 활동)를 올바르게 정리했는가
+   - 지구 내적 요인 3가지(화산 활동, 빙하 면적/지표면 상태 변화, 수륙 분포와 대륙 위치 변화)를 적절히 정리했는가
+   - 인위적 요인 3가지(온실 기체 배출 증가, 에어로졸, 도시화와 산림 파괴)를 적절히 정리했는가
+   - 글쓰기에서 최근 지구 평균 기온 상승의 핵심 원인을 '인위적 요인'과 '온실가스'를 사용하여 설명했는가
+4. 부족하거나 틀린 부분이 있으면 정답만 단정적으로 말하지 말고,
+   어떤 점을 보완하면 더 정확해지는지 학생 눈높이에서 짧게 안내해 주세요.
+5. 피드백은 6문장 이내로 간결하게 작성하세요.
+`;
+
+        /********************************************************************************
+         * 🛠️ [기능 구현 구역] - 내부 시스템 로직
+         ********************************************************************************/
+        let chatHistory = [];
+        let studentName = ""; 
+        let isChatActive = false;
+
+        function sendDataToSheet(payload) {
+            if (!CONFIG_WEBHOOK_URL || CONFIG_WEBHOOK_URL.includes("URL을_여기에_입력하세요")) return;
+            fetch(CONFIG_WEBHOOK_URL, {
+                method: 'POST', mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            }).catch(e => console.log("전송 에러:", e));
+        }
+
+        /* --- 1. 진단평가 로직 --- */
+        const quizSubmitBtn = document.getElementById('quiz-submit-btn');
+        quizSubmitBtn.addEventListener('click', async () => {
+            studentName = document.getElementById('student-name').value.trim();
+            
+            const q1_node = document.querySelector('input[name="diag-q1"]:checked');
+            const q1_val = q1_node ? q1_node.value : "";
+            const q2_val = document.getElementById('diag-q2').value.trim().replace(/\s+/g, '');
+            const q3_val = document.getElementById('diag-q3').value.trim().replace(/\s+/g, '');
+
+            const q4_nodes = document.querySelectorAll('input[name="diag-q4"]:checked');
+            const q4_val_array = Array.from(q4_nodes).map(node => node.value);
+            const q4_val = q4_val_array.join(', ');
+
+            const q5_node = document.querySelector('input[name="diag-q5"]:checked');
+            const q5_val = q5_node ? q5_node.value : "";
+
+            if(!studentName || !q1_val || !q2_val || !q3_val || q4_val_array.length === 0 || !q5_val) {
+                alert("이름을 입력하고 모든 문항의 답을 선택(입력)해 주세요!"); return;
+            }
+
+            const q1_score = (q1_val === "X") ? "O" : "X";
+            const q2_score = (q2_val === "지구온난화") ? "O" : "X";
+            const q3_score = (q3_val === "온실효과") ? "O" : "X";
+            
+            const correctQ4 = ["이산화탄소", "메테인", "수증기", "프레온가스"];
+            const wrongQ4 = ["산소", "질소"];
+            const isQ4Correct = correctQ4.every(ans => q4_val_array.includes(ans)) && !wrongQ4.some(ans => q4_val_array.includes(ans));
+            const q4_score = isQ4Correct ? "O" : "X";
+
+            const q5_score = (q5_val === "감소") ? "O" : "X";
+
+            sendDataToSheet({
+                type: "진단평가", name: studentName,
+                q1: q1_val, q1_score: q1_score, q2: q2_val, q2_score: q2_score,
+                q3: q3_val, q3_score: q3_score, q4: q4_val, q4_score: q4_score, q5: q5_val, q5_score: q5_score
+            });
+
+            document.getElementById('quiz-result').innerText = "✅ 진단평가 제출 완료! 선생님이 결과를 분석 중입니다...";
+            document.getElementById('quiz-section').style.opacity = '0.6';
+            quizSubmitBtn.disabled = true;
+            
+            const chatOverlay = document.getElementById('chat-overlay');
+            if(chatOverlay) chatOverlay.remove();
+
+            isChatActive = true;
+            document.getElementById('user-input').disabled = false;
+            document.getElementById('send-btn').disabled = false;
+            document.getElementById('user-input').placeholder = "메시지를 입력하세요...";
+
+            const q1_desc = q1_score === 'O' ? '정답' : `오답 (학생제출답안: ${q1_val}, 진짜정답: X)`;
+            const q2_desc = q2_score === 'O' ? '정답' : `오답 (학생제출답안: ${q2_val}, 진짜정답: 지구온난화)`;
+            const q3_desc = q3_score === 'O' ? '정답' : `오답 (학생제출답안: ${q3_val}, 진짜정답: 온실효과)`;
+            const q4_desc = q4_score === 'O' ? '정답' : `오답 (학생제출답안: ${q4_val}, 진짜정답: 이산화탄소, 메테인, 수증기, 프레온가스)`;
+            const q5_desc = q5_score === 'O' ? '정답' : `오답 (학생제출답안: ${q5_val}, 진짜정답: 감소)`;
+
+            const hiddenSystemPrompt = `[시스템 자동 메시지]
+학생 이름: ${studentName}
+방금 학생이 진단평가를 제출했습니다. 결과는 아래와 같습니다.
+
+- Q1 (기후의 급격한 변화 여부) : ${q1_desc}
+- Q2 (지구온난화) : ${q2_desc}
+- Q3 (온실효과) : ${q3_desc}
+- Q4 (온실가스 종류) : ${q4_desc}
+- Q5 (과거 화석연료 형성 시 탄소변화) : ${q5_desc}
+
+지침에 따라 학생에게 첫 인사를 건네고, 오답이 있다면 0단계를, 모두 정답이라면 1단계를 시작하세요.`;
+
+            chatHistory.push({ role: "user", parts: [{ text: hiddenSystemPrompt }] });
+
+            const loadingDiv = appendMessage('선생님이 진단평가 결과를 확인하고 있어요... 🤔', 'bot-message');
+            scrollToBottom();
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG_MODEL}:generateContent?key=${CONFIG_API_KEY}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        system_instruction: { parts: [{ text: CONFIG_PROMPT_CHATBOT }] },
+                        contents: chatHistory,
+                        generationConfig: { temperature: 0.2 }
+                    })
+                });
+                const data = await response.json();
+                const responseText = data.candidates[0].content.parts[0].text;
+                
+                loadingDiv.remove(); 
+                appendMessage(responseText, 'bot-message'); 
+                chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+                scrollToBottom();
+            } catch (error) {
+                loadingDiv.remove();
+                appendMessage('앗, 오류가 발생했어요. 잠시 후 새로고침 해주세요.', 'bot-message');
+            }
+        });
+
+        /* --- 2. 챗봇 일반 대화 로직 --- */
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        async function sendMessage() {
+            if (!isChatActive) return;
+            const messageText = userInput.value.trim();
+            if (messageText === '') return;
+
+            appendMessage(messageText, 'user-message');
+            userInput.value = '';
+            scrollToBottom();
+            chatHistory.push({ role: "user", parts: [{ text: messageText }] });
+            
+            const loadingDiv = appendMessage('선생님이 답변을 생각하고 있어요... 🤔', 'bot-message');
+            scrollToBottom();
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG_MODEL}:generateContent?key=${CONFIG_API_KEY}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        system_instruction: { parts: [{ text: CONFIG_PROMPT_CHATBOT }] },
+                        contents: chatHistory,
+                        generationConfig: { temperature: 0.2 }
+                    })
+                });
+                const data = await response.json();
+                const responseText = data.candidates[0].content.parts[0].text;
+                
+                loadingDiv.remove(); 
+                appendMessage(responseText, 'bot-message'); 
+                chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+                scrollToBottom();
+            } catch (error) {
+                loadingDiv.remove();
+                appendMessage('앗, 오류가 발생했어요. 잠시 후 다시 시도해주세요.', 'bot-message');
+            }
+        }
+
+        function appendMessage(text, className) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message', className);
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.classList.add('bubble');
+            bubbleDiv.innerHTML = text.replace(/\n/g, '<br>');
+            msgDiv.appendChild(bubbleDiv);
+            chatBox.appendChild(msgDiv);
+            return msgDiv;
+        }
+        function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+        /* --- 3. 형성평가 로직 --- */
+        const feedbackBtn = document.getElementById('feedback-btn');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackContent = document.getElementById('feedback-content');
+
+        feedbackBtn.addEventListener('click', async () => {
+            if (!studentName) { 
+                alert("왼쪽 진단평가를 통해 이름을 먼저 등록해주세요!"); 
+                return; 
+            }
+
+            const tableNaturalExternal = document.getElementById('table-natural-external').value.trim();
+            const tableNaturalInternal = document.getElementById('table-natural-internal').value.trim();
+            const tableHuman = document.getElementById('table-human').value.trim();
+
+            const extQ1 = document.getElementById('ext-q1').value;
+            const extQ2 = document.getElementById('ext-q2').value;
+            const extQ3 = document.getElementById('ext-q3').value;
+            const extQ4 = document.getElementById('ext-q4').value;
+
+            const mixQ1 = document.getElementById('mix-q1').value;
+            const mixQ2 = document.getElementById('mix-q2').value;
+            const mixQ3 = document.getElementById('mix-q3').value;
+            const mixQ4 = document.getElementById('mix-q4').value;
+            const mixQ5 = document.getElementById('mix-q5').value;
+
+            const writingQ = document.getElementById('form-q3').value.trim();
+
+            if (!tableNaturalExternal || !tableNaturalInternal || !tableHuman ||
+                !extQ1 || !extQ2 || !extQ3 || !extQ4 ||
+                !mixQ1 || !mixQ2 || !mixQ3 || !mixQ4 || !mixQ5 ||
+                !writingQ) {
+                alert("학습지의 모든 항목을 작성(선택)해주세요!");
+                return;
+            }
+
+            const extScores = {
+                extQ1: extQ1 === "여름" ? "O" : "X",
+                extQ2: extQ2 === "커진다" ? "O" : "X",
+                extQ3: extQ3 === "작아진다" ? "O" : "X",
+                extQ4: extQ4 === "증가" ? "O" : "X"
+            };
+
+            const mixScores = {
+                mixQ1: mixQ1 === "낮아진다" ? "O" : "X",
+                mixQ2: mixQ2 === "흡수" ? "O" : "X",
+                mixQ3: mixQ3 === "강해진다" ? "O" : "X",
+                mixQ4: mixQ4 === "줄인다" ? "O" : "X",
+                mixQ5: mixQ5 === "감소한다" ? "O" : "X"
+            };
+
+            const lowerExternal = tableNaturalExternal.replace(/\s+/g, '').toLowerCase();
+            const lowerInternal = tableNaturalInternal.replace(/\s+/g, '').toLowerCase();
+            const lowerHuman = tableHuman.replace(/\s+/g, '').toLowerCase();
+
+            const tableCheck = {
+                naturalExternal: (
+                    lowerExternal.includes("세차") &&
+                    lowerExternal.includes("자전축") &&
+                    (lowerExternal.includes("이심률") || lowerExternal.includes("공전궤도")) &&
+                    lowerExternal.includes("태양")
+                ) ? "O" : "X",
+                naturalInternal: (
+                    (lowerInternal.includes("화산")) &&
+                    (lowerInternal.includes("빙하") || lowerInternal.includes("지표")) &&
+                    (lowerInternal.includes("수륙") || lowerInternal.includes("대륙") || lowerInternal.includes("해류"))
+                ) ? "O" : "X",
+                human: (
+                    (lowerHuman.includes("온실") || lowerHuman.includes("이산화탄소")) &&
+                    lowerHuman.includes("에어로졸") &&
+                    (lowerHuman.includes("도시") || lowerHuman.includes("산림"))
+                ) ? "O" : "X"
+            };
+
+            feedbackBtn.innerText = "선생님이 학습지를 확인하고 있어요... ⏳";
+            feedbackBtn.disabled = true;
+            feedbackBox.classList.remove('hidden');
+            feedbackContent.innerHTML = "잠시만 기다려주세요...";
+
+            try {
+                const submission = `
+[학생 이름]
+${studentName}
+
+[표 정리]
+- 자연적 요인 > 지구 외적 요인: ${tableNaturalExternal}
+- 자연적 요인 > 지구 내적 요인: ${tableNaturalInternal}
+- 인위적 요인: ${tableHuman}
+
+[지구 외적 요인 괄호 채우기]
+1) 세차운동 때문에 13,000년 후 북반구는 근일점에 (여름/겨울)이다. → ${extQ1} / 채점: ${extScores.extQ1}
+2) 지구 자전축 기울기가 더 커지면 여름과 겨울의 기온 편차가 (커진다/작아진다). → ${extQ2} / 채점: ${extScores.extQ2}
+3) 공전 궤도 이심률이 커지면 기온의 연교차는 (커진다/작아진다). → ${extQ3} / 채점: ${extScores.extQ3}
+4) 태양 흑점 수가 많아지면 지구 기온은 대체로 (증가/감소) 한다. → ${extQ4} / 채점: ${extScores.extQ4}
+
+[지구 내적 요인/인위적 요인 괄호 채우기]
+1) 화산재가 성층권에 퍼지면 지구 기온은 (낮아진다/높아진다). → ${mixQ1} / 채점: ${mixScores.mixQ1}
+2) 빙하 면적이 줄어들면 지표면은 태양빛을 더 많이 (흡수/반사) 한다. → ${mixQ2} / 채점: ${mixScores.mixQ2}
+3) 온실 기체가 증가하면 온실 효과는 (강해진다/약해진다). → ${mixQ3} / 채점: ${mixScores.mixQ3}
+4) 에어로졸은 지표에 도달하는 에너지를 (줄인다/늘린다). → ${mixQ4} / 채점: ${mixScores.mixQ4}
+5) 도시화와 산림 파괴가 일어나면 식물의 이산화탄소 제거 능력은 (감소한다/증가한다). → ${mixQ5} / 채점: ${mixScores.mixQ5}
+
+[표 정리 자동 확인]
+- 자연적 요인 > 지구 외적 요인 정리: ${tableCheck.naturalExternal}
+- 자연적 요인 > 지구 내적 요인 정리: ${tableCheck.naturalInternal}
+- 인위적 요인 정리: ${tableCheck.human}
+
+[짧은 글쓰기]
+${writingQ}
+`;
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG_MODEL}:generateContent?key=${CONFIG_API_KEY}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        system_instruction: { parts: [{ text: CONFIG_PROMPT_FEEDBACK }] },
+                        contents: [{ role: "user", parts: [{ text: submission }] }],
+                        generationConfig: { temperature: 0.3 }
+                    })
+                });
+
+                const data = await response.json();
+                const aiFeedbackText = data.candidates[0].content.parts[0].text;
+                
+                feedbackContent.innerHTML = aiFeedbackText.replace(/\n/g, '<br>');
+                feedbackBtn.innerText = "✅ 학습지 제출 및 피드백 완료!";
+
+                sendDataToSheet({
+                    type: "형성평가_학습지",
+                    name: studentName,
+                    table_natural_external: tableNaturalExternal,
+                    table_natural_internal: tableNaturalInternal,
+                    table_human: tableHuman,
+                    ext_q1: extQ1, ext_q1_score: extScores.extQ1,
+                    ext_q2: extQ2, ext_q2_score: extScores.extQ2,
+                    ext_q3: extQ3, ext_q3_score: extScores.extQ3,
+                    ext_q4: extQ4, ext_q4_score: extScores.extQ4,
+                    mix_q1: mixQ1, mix_q1_score: mixScores.mixQ1,
+                    mix_q2: mixQ2, mix_q2_score: mixScores.mixQ2,
+                    mix_q3: mixQ3, mix_q3_score: mixScores.mixQ3,
+                    mix_q4: mixQ4, mix_q4_score: mixScores.mixQ4,
+                    mix_q5: mixQ5, mix_q5_score: mixScores.mixQ5,
+                    writing_text: writingQ,
+                    ai_feedback: aiFeedbackText
+                });
+
+            } catch (error) {
+                feedbackContent.innerHTML = "오류가 발생했어요. 다시 시도해주세요.";
+                feedbackBtn.innerText = "제출 및 AI 선생님 피드백 받기 ✨";
+                feedbackBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
